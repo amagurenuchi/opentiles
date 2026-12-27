@@ -2,6 +2,9 @@
   "name": "pianotileszero",
   "version": "1.0.0",
   "description": "Piano Tiles 2 clone",
+  "scripts": {
+    "build": "node -e \"console.log('Static site: no build step required.')\""
+  },
   "keywords": [
     "piano-tiles",
     "game",

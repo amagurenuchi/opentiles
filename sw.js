@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'opentiles-v2';
+const CACHE_NAME = 'opentiles-v1';
 
 const CORE_ASSETS = [
   './',
@@ -71,13 +71,11 @@ self.addEventListener('fetch', (event) => {
   const isCore = CORE_URLS.has(urlHref) || isRoot;
 
   if (isCore) {
-    // Cache-first avoids a network request for every core asset on every visit.
-    // Bump CACHE_NAME when deploying changed core assets.
+    // Stale-While-Revalidate strategy for core files (enables smooth updates)
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) => {
         return cache.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          return fetch(event.request).then((networkResponse) => {
+          const fetchPromise = fetch(event.request).then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
               cache.put(event.request, networkResponse.clone());
             }
@@ -86,6 +84,7 @@ self.addEventListener('fetch', (event) => {
             console.debug('Core asset network fetch failed, using cache if available:', event.request.url, err);
             return new Response('Service unavailable', { status: 503, statusText: 'Service Unavailable' });
           });
+          return cachedResponse || fetchPromise;
         });
       })
     );

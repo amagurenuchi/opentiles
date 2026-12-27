@@ -1,6 +1,15 @@
 {
   "updates": [
     {
+      "version": "v1.1",
+      "date": "2026-12-27",
+      "changes":[
+        "Added the Secret songs!",
+        "(somewhat) fixed the CDN surge that caused Vercel to pause this. The tradeoff is using vanilla CSS.",
+        "Custom starting speed now has a more natural speed increase"
+      ]
+    },
+    {
       "version": "v1.0.2",
       "date": "2026-07-23",
       "changes": [

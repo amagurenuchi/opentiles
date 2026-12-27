@@ -7977,11 +7977,28 @@ let availableSoundfonts = [];
 
 async function getAvailableSoundfonts() {
   if (availableSoundfonts.length) return availableSoundfonts;
-  try {
-    const response = await fetch('/soundfonts.json');
-    if (response.ok) availableSoundfonts = await response.json();
-  } catch (err) {
-    console.warn('Could not load soundfonts:', err);
+
+  if (typeof window !== 'undefined' && window.electronAPI && window.electronAPI.listSoundfonts) {
+    try {
+      console.log('[renderer] Requesting soundfonts via IPC...');
+      availableSoundfonts = await window.electronAPI.listSoundfonts();
+      console.log('[renderer] Received soundfonts via IPC:', availableSoundfonts);
+    } catch (err) {
+      console.warn('[renderer] IPC listSoundfonts failed, will try fetch fallback:', err);
+    }
+  }
+
+  if (!availableSoundfonts.length) {
+    try {
+      console.log('[renderer] Trying fetch /soundfonts.json fallback...');
+      const response = await fetch('/soundfonts.json');
+      if (response.ok) {
+        availableSoundfonts = await response.json();
+        console.log('[renderer] Received soundfonts via fetch:', availableSoundfonts);
+      }
+    } catch (err) {
+      console.warn('[renderer] fetch /soundfonts.json failed:', err);
+    }
   }
 
   if (!availableSoundfonts.length) {
@@ -8254,7 +8271,11 @@ document.getElementById('privacy-pill')?.addEventListener('click', () => {
 // Donate pill handler
 document.getElementById('donate-pill')?.addEventListener('click', () => {
   const donateUrl = 'https://ko-fi.com/amagurenuchi';
-  window.open(donateUrl, '_blank', 'noopener,noreferrer');
+  if (window.electronAPI?.openExternal) {
+    window.electronAPI.openExternal(donateUrl);
+  } else {
+    window.open(donateUrl, '_blank');
+  }
 });
 
 // Credits modal handlers

@@ -6,7 +6,6 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './style.css',
-  './tailwind.generated.css',
   './game.js',
   './i18n.js',
   './tailwind.js',

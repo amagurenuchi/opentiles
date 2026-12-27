@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'opentiles-v1';
+const CACHE_NAME = 'opentiles-v2';
 
 const CORE_ASSETS = [
   './',
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
   './style.css',
   './game.js',
   './i18n.js',
-  './tailwind.js',
+  './utilities.css',
   './translations.csv',
   './language_music.csv',
   './music_json.csv',

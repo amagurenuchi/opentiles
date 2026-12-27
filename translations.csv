@@ -171,3 +171,6 @@ msg_fetching_game_csv_configurations,Fetching game CSV configurations,正在获�
 msg_no_challenge_scores_yet,No challenge scores yet,暂无挑战成绩。,まだチャレンジ記録がありません。,لا توجد نتائج تحديات بعد.
 msg_enter_player_name,Enter your player name:,输入你的玩家名称：,プレイヤー名を入力してください：,أدخل اسم اللاعب:
 msg_reloaded_song,Reloaded song,重新载入的歌曲,再読み込みした曲,أغنية معاد تحميلها
+label_edit_section_bpms,Edit Section BPMs,编辑各段 BPM,セクション BPM を編集,تحرير BPM للأقسام
+label_custom_song_settings,Custom Song Settings,自定义歌曲设置,カスタム曲設定,إعدادات الأغنية المخصصة
+btn_done,Done,完成,完了,تم

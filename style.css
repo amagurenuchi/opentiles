@@ -1674,6 +1674,23 @@ html.dark-mode .pause-screen-title {
   z-index: 1;
 }
 
+/* The old CDN utility stylesheet loaded after this file and restored the
+   absolute positioning for gameplay layers and screen overlays. Keep that
+   positioning explicit now that utilities.css is loaded before style.css. */
+.game-playing > .absolute {
+  position: absolute;
+}
+
+/* Keep the shared HUD above screen overlays, including the results screen. */
+#shared-top-bar {
+  top: 0;
+  z-index: 60;
+}
+
+#results-screen {
+  z-index: 40;
+}
+
 .game-playing>.revive-modal {
   position: fixed !important;
   z-index: 100000 !important;
@@ -1696,7 +1713,6 @@ html.dark-mode .pause-screen-title {
 }
 
 .low-performance-mode .animate-pulse-slow,
-.low-performance-mode .blink-three-times,
 .low-performance-mode .flash-error {
   animation: none !important;
 }
@@ -1803,12 +1819,23 @@ html.dark-mode .pause-screen-title {
   }
 
   50% {
-    opacity: 0.15;
+    opacity: 0;
   }
 }
 
 .blink-three-times {
-  animation: blink-three-times 0.5s ease-in-out 3 !important;
+  animation: blink-three-times 0.25s steps(1, end) 3 forwards !important;
+}
+
+@keyframes blink-red-three-times {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Column flash animation for wrong press - bright red at tile height */
@@ -1825,7 +1852,7 @@ html.dark-mode .pause-screen-title {
 }
 
 .column-flash-red {
-  animation: column-flash-red 0.5s ease-in-out 3;
+  animation: blink-red-three-times 0.25s steps(1, end) 3 forwards;
 }
 
 /* Settings pill styling */
@@ -2795,6 +2822,34 @@ html.dark-mode .keyboard-nav-selected.results-dock-center {
 
 .btn-play:active {
   transform: scale(0.95);
+}
+
+.btn-bpm {
+  background: #0ea5e9;
+  color: white;
+  font-weight: bold;
+  font-family: var(--font-ui);
+  font-size: 1.1rem;
+  padding: 8px 32px;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(14, 165, 233, 0.3);
+  transition: transform 0.1s, background-color 0.15s;
+}
+
+.btn-bpm:hover:not(:disabled) {
+  background: #0284c7;
+}
+
+.btn-bpm:active {
+  transform: scale(0.95);
+}
+
+.btn-bpm:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .btn-load {

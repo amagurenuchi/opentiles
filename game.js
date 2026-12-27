@@ -839,6 +839,7 @@ function purchaseLives(amount, cost, purchaseButton = null) {
   const availablePPoints = getAvailablePPoints();
   if (availablePPoints < cost) return;
 
+  playLifeIntroSound();
   spentPPoints += cost;
   localStorage.setItem('opentile_spent_ppoints', String(spentPPoints));
 
@@ -1466,15 +1467,14 @@ function lenToNum(len, type) {
   return sum;
 }
 
-function speedGen(sourceInfo, customStartBpm = null, customSectionSpeedMultiplier = null) {
+function speedGen(sourceInfo) {
   const infoBak = JSON.parse(JSON.stringify(sourceInfo));
-  const customSectionMultiplier = customSectionSpeedMultiplier != null ? customSectionSpeedMultiplier : 1;
 
   const buildEntry = (index) => {
     if (index === 0) {
       const firstEntry = sourceInfo[0] || infoBak[0];
       return {
-        bpm: customStartBpm ?? firstEntry?.bpm ?? 120,
+        bpm: firstEntry?.bpm ?? 120,
         beats: firstEntry?.beats ?? 0.5
       };
     }
@@ -1484,9 +1484,8 @@ function speedGen(sourceInfo, customStartBpm = null, customSectionSpeedMultiplie
     const sectionTps = sourceEntry?.bpm != null
       ? calculateTpsFromBpm(sourceEntry.bpm, beats)
       : calculateTpsFromBpm(infoBak[index - 1]?.bpm ?? 120, beats);
-    const effectiveTps = customSectionMultiplier !== 1 ? sectionTps * customSectionMultiplier : sectionTps;
     return {
-      bpm: Math.trunc(calculateBpmFromTps(effectiveTps, beats)),
+      bpm: Math.trunc(calculateBpmFromTps(sectionTps, beats)),
       beats
     };
   };
@@ -1505,12 +1504,7 @@ function speedGen(sourceInfo, customStartBpm = null, customSectionSpeedMultiplie
       const { bpm: lastBpm, beats: lastBeats } = previousEntry || { bpm: 120, beats: 0.5 };
       const currentBeatsValue = sourceInfo[currentIndex % sourceInfo.length].beats;
       const loopTimes = Math.floor(currentIndex / sourceInfo.length);
-      let newBpm = getNewBpm(lastBpm, lastBeats, currentBeatsValue, loopTimes);
-      if (currentIndex > 0 && customSectionMultiplier !== 1) {
-        const originalTps = calculateTpsFromBpm(newBpm, currentBeatsValue);
-        const effectiveTps = originalTps * customSectionMultiplier;
-        newBpm = Math.trunc(calculateBpmFromTps(effectiveTps, currentBeatsValue));
-      }
+      const newBpm = getNewBpm(lastBpm, lastBeats, currentBeatsValue, loopTimes);
       infoBak[currentIndex] = { bpm: newBpm, beats: currentBeatsValue };
     }
     return infoBak[index];
@@ -1528,19 +1522,12 @@ function getRuntimeSpeed(index) {
   // Dans (Class mode) ignore Custom Speed settings
   if (customStartingSpeed > 0 && !isClassMode) {
     const baseSpeed = getSpeed(index);
-    const customStartTps = customStartingSpeed;
-
-    // Calculate speed incrementally with dynamic acceleration
-    // The index represents the section index (0-based)
-    let currentSpeed = customStartTps;
-    for (let i = 0; i < index; i++) {
-      const acceleration = currentSpeed < 10 ? 1 : 0.5;
-      currentSpeed += acceleration;
-    }
-    const forcedTps = currentSpeed;
+    const normalStartTps = calculateTpsFromBpm(getSpeed(0).bpm, getSpeed(0).beats);
+    const customSpeedOffset = customStartingSpeed - normalStartTps;
+    const adjustedTps = calculateTpsFromBpm(baseSpeed.bpm, baseSpeed.beats) + customSpeedOffset;
 
     const result = {
-      bpm: Math.trunc(calculateBpmFromTps(forcedTps, baseSpeed.beats)),
+      bpm: Math.trunc(calculateBpmFromTps(adjustedTps, baseSpeed.beats)),
       beats: baseSpeed.beats
     };
     _runtimeSpeedCache.set(cacheKey, result);
@@ -1554,22 +1541,6 @@ function getRuntimeSpeed(index) {
 function getNewBpm(lastBpm, lastBeats, currentBeatsValue, loopTimes) {
   const tpm = lastBpm / lastBeats;
   const effectiveLoopTimes = isChallengeMode && loopTimes > 1 ? 1 : loopTimes;
-
-  // Dans (Class mode) ignore Custom Speed settings
-  if (customStartingSpeed > 0 && !isClassMode) {
-    const customStartTps = customStartingSpeed;
-    const sectionIndex = loopTimes * 0 + 1;
-
-    // Calculate speed incrementally with dynamic acceleration
-    let currentSpeed = customStartTps;
-    for (let i = 1; i < sectionIndex; i++) {
-      const acceleration = currentSpeed < 10 ? 1 : 0.5;
-      currentSpeed += acceleration;
-    }
-    const forcedTps = currentSpeed;
-
-    return Math.trunc(calculateBpmFromTps(forcedTps, currentBeatsValue));
-  }
 
   const constant = effectiveLoopTimes < 3 ? 100 : 130;
   const factor = Math.max(1.3 - (tpm - constant) * 0.001, 1.04);
@@ -2987,20 +2958,7 @@ function loadSongObject(data, label) {
     });
   }
 
-  // Calculate custom BPM if custom starting speed is set
-  // Dans (Class mode) ignore Custom Speed settings
-  let customBpmOverride = null;
-  let customSectionSpeedMultiplier = null;
-  if (customStartingSpeed > 0 && !isClassMode) {
-    const customTps = customStartingSpeed; // direct t/s value
-    const originalFirstSectionTps = info[0] ? calculateTpsFromBpm(info[0].bpm, info[0].beats) : 0;
-    customBpmOverride = calculateBpmFromTps(customTps, info[0].beats);
-    if (originalFirstSectionTps > 0) {
-      customSectionSpeedMultiplier = customTps / originalFirstSectionTps;
-    }
-  }
-
-  getSpeed = speedGen(info, customBpmOverride, customSectionSpeedMultiplier);
+  getSpeed = speedGen(info);
   currentBpm = getSpeed(0).bpm;
   currentBeats = getSpeed(0).beats;
   if (isChallengeMode) {
@@ -3760,7 +3718,7 @@ function blinkTile(tile) {
   const el = document.querySelector(`[data-tile-id="${tile.id}"]`);
   if (!el) return;
   el.classList.add('blink-three-times');
-  setTimeout(() => el.classList.remove('blink-three-times'), 1500);
+  setTimeout(() => el.classList.remove('blink-three-times'), 750);
 }
 
 function flashColumnRed(colIdx, tile) {
@@ -3788,7 +3746,7 @@ function flashColumnRed(colIdx, tile) {
 
   setTimeout(() => {
     overlay.remove();
-  }, 1500);
+  }, 750);
 }
 
 async function finishRun(showLibrary = false) {
@@ -4305,8 +4263,10 @@ async function finishRun(showLibrary = false) {
         const heartIcon = document.getElementById('results-fav-heart-icon');
         const copyIcon = document.getElementById('results-fav-copy-icon');
 
-        // Check if playing custom song
-        const isCustomSong = customSongData !== null;
+        // Determine the song type from the song used for this run. The custom
+        // upload data can remain loaded after playing another song, so it
+        // cannot be used by itself to choose the results action.
+        const isCustomSong = Number(selectedSongData?.mid) === 999999;
 
         // Toggle icons based on song type
         if (isCustomSong) {
@@ -4425,10 +4385,7 @@ function failRun(failureType = 'miss', tile = null, colIdx = null) {
   };
 
   if (failureType === 'miss' && tile) {
-    // Scroll back to reveal the missed tile
-    // Calculate target position so the tile's bottom is at the lowest row (key)
-    // We want: starthpos - adjHpos = key
-    // So: starthpos = adjHpos + key
+    // Scroll back to reveal the full missed tile before blinking it.
     const adjHpos = tile.visualAdjustedHpos ?? tile.hpos;
     const targetHpos = adjHpos + key;
     const scrollDuration = 300;
@@ -4445,13 +4402,13 @@ function failRun(failureType = 'miss', tile = null, colIdx = null) {
         requestAnimationFrame(scrollAnimation);
       } else {
         blinkTile(tile);
-        setTimeout(openOrFinish, 700);
+        setTimeout(openOrFinish, 750);
       }
     }
     requestAnimationFrame(scrollAnimation);
   } else if (failureType === 'wrong_hit' && tile && colIdx !== null) {
     flashColumnRed(colIdx, tile);
-    setTimeout(openOrFinish, 1000);
+    setTimeout(openOrFinish, 1500);
   } else {
     setTimeout(openOrFinish, 1000);
   }
@@ -5217,7 +5174,8 @@ function renderTiles() {
       const comboBadgeEl = el._comboBadge;
       const startLabelEl = el._startLabel;
 
-      el.className = '';
+      // Keep transient effects such as the lose blink while refreshing tile state.
+      el.classList.remove('tile-combo');
       const styleLeft = `${(leftCol / key) * 100}%`;
       const styleWidth = `${(widthCols / key) * 100}%`;
       const styleTop = `${(topUnits / key) * 100}%`;
@@ -5308,7 +5266,7 @@ function renderTiles() {
           startLabelEl.style.display = 'flex';
         }
       } else if (isComboTile(tile)) {
-        if (el.className !== 'tile-combo') el.className = 'tile-combo';
+        el.classList.add('tile-combo');
         // Fix 2: Dirty-check combo tile background.
         const _comboBgImg = `url("gameImage/${tile.clicked ? getTileFinishImage(tile.ended) : 'tile_black'}.png")`;
         if (el._lastBgImage !== _comboBgImg) { el.style.backgroundImage = _comboBgImg; el._lastBgImage = _comboBgImg; }
@@ -7978,16 +7936,6 @@ let availableSoundfonts = [];
 async function getAvailableSoundfonts() {
   if (availableSoundfonts.length) return availableSoundfonts;
 
-  if (typeof window !== 'undefined' && window.electronAPI && window.electronAPI.listSoundfonts) {
-    try {
-      console.log('[renderer] Requesting soundfonts via IPC...');
-      availableSoundfonts = await window.electronAPI.listSoundfonts();
-      console.log('[renderer] Received soundfonts via IPC:', availableSoundfonts);
-    } catch (err) {
-      console.warn('[renderer] IPC listSoundfonts failed, will try fetch fallback:', err);
-    }
-  }
-
   if (!availableSoundfonts.length) {
     try {
       console.log('[renderer] Trying fetch /soundfonts.json fallback...');
@@ -8271,11 +8219,7 @@ document.getElementById('privacy-pill')?.addEventListener('click', () => {
 // Donate pill handler
 document.getElementById('donate-pill')?.addEventListener('click', () => {
   const donateUrl = 'https://ko-fi.com/amagurenuchi';
-  if (window.electronAPI?.openExternal) {
-    window.electronAPI.openExternal(donateUrl);
-  } else {
-    window.open(donateUrl, '_blank');
-  }
+  window.open(donateUrl, '_blank');
 });
 
 // Credits modal handlers

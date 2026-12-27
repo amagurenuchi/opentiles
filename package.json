@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "description": "Piano Tiles 2 clone",
   "scripts": {
-    "start": "npx serve ."
+    "start": "npx serve .",
+    "build": "npm run build:css",
+    "build:css": "tailwindcss -i ./tailwind.input.css -o ./tailwind.generated.css --minify",
+    "watch:css": "tailwindcss -i ./tailwind.input.css -o ./tailwind.generated.css --watch"
   },
   "keywords": [
     "piano-tiles",
@@ -13,10 +16,7 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "autoprefixer": "^10.5.4",
-    "postcss": "^8.5.20",
-    "postcss-cli": "^11.0.1",
+    "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.3.3"
   },
   "build": {
@@ -41,7 +41,5 @@
       "target": "AppImage",
       "icon": "special/logo.png"
     }
-  },
-  "dependencies": {
   }
 }
